@@ -1,5 +1,5 @@
---// Octopus Hub — ESP + Aimbot + UI
---// Toggle UI: Right Alt
+--// Octopus Hub v3.0 — ESP + Aimbot + Silent Aim + Wall Bang + UI
+--// Toggle UI: Right Alt | Kill Switch: End
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -8,6 +8,8 @@ local TweenService = game:GetService("TweenService")
 local Camera = workspace.CurrentCamera
 local LocalPlayer = Players.LocalPlayer
 local Mouse = LocalPlayer:GetMouse()
+
+local KILLED = false
 
 ----------------------------------------------------------------
 -- CONFIG
@@ -37,15 +39,25 @@ local Config = {
         Prediction = 0,
         FOVColor = Color3.fromRGB(255, 255, 255),
     },
+    SilentAim = {
+        Enabled = false,
+        FOV = 150,
+        ShowFOV = true,
+        TargetPart = "Head",
+        TeamCheck = false,
+        Prediction = 0.1,
+        FOVColor = Color3.fromRGB(255, 100, 255),
+        HitChance = 100,
+    },
+    WallBang = {
+        Enabled = false,
+        Method = "Raycast",
+    },
 }
 
 ----------------------------------------------------------------
 -- UTILITY
 ----------------------------------------------------------------
-local function lerp(a, b, t)
-    return a + (b - a) * t
-end
-
 local function getHealthColor(ratio)
     if ratio > 0.5 then
         return Color3.fromRGB(math.floor(255 * (1 - ratio) * 2), 255, 0)
@@ -61,6 +73,36 @@ local function isAlive(character)
     return hum and root and hum.Health > 0
 end
 
+local function getClosestPlayerInFOV(fovRadius, targetPartName, teamCheck)
+    local closest = nil
+    local closestDist = fovRadius
+    local vp = Camera.ViewportSize
+    local center = Vector2.new(vp.X / 2, vp.Y / 2)
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player == LocalPlayer then continue end
+        if teamCheck and player.Team == LocalPlayer.Team then continue end
+
+        local char = player.Character
+        if not isAlive(char) then continue end
+
+        local part = char:FindFirstChild(targetPartName)
+            or char:FindFirstChild("HumanoidRootPart")
+        if not part then continue end
+
+        local screenPos, onScreen = Camera:WorldToViewportPoint(part.Position)
+        if not onScreen then continue end
+
+        local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+        if dist < closestDist then
+            closestDist = dist
+            closest = {Player = player, Part = part}
+        end
+    end
+
+    return closest
+end
+
 ----------------------------------------------------------------
 -- UI FRAMEWORK
 ----------------------------------------------------------------
@@ -74,19 +116,17 @@ if syn and syn.protect_gui then
 end
 ScreenGui.Parent = game:GetService("CoreGui")
 
--- Main frame
 local Main = Instance.new("Frame")
 Main.Name = "Main"
-Main.Size = UDim2.new(0, 420, 0, 460)
-Main.Position = UDim2.new(0.5, -210, 0.5, -230)
+Main.Size = UDim2.new(0, 440, 0, 480)
+Main.Position = UDim2.new(0.5, -220, 0.5, -240)
 Main.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
 Main.BorderSizePixel = 0
 Main.ClipsDescendants = true
 Main.Visible = true
 Main.Parent = ScreenGui
 
-local mainCorner = Instance.new("UICorner", Main)
-mainCorner.CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
 
 local mainStroke = Instance.new("UIStroke", Main)
 mainStroke.Color = Color3.fromRGB(100, 60, 200)
@@ -99,7 +139,6 @@ TitleBar.Size = UDim2.new(1, 0, 0, 40)
 TitleBar.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 TitleBar.BorderSizePixel = 0
 TitleBar.Parent = Main
-
 Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 10)
 
 local TitleLabel = Instance.new("TextLabel")
@@ -117,11 +156,20 @@ local VersionLabel = Instance.new("TextLabel")
 VersionLabel.Size = UDim2.new(0, 60, 1, 0)
 VersionLabel.Position = UDim2.new(1, -75, 0, 0)
 VersionLabel.BackgroundTransparency = 1
-VersionLabel.Text = "v2.0"
+VersionLabel.Text = "v3.0"
 VersionLabel.TextColor3 = Color3.fromRGB(100, 100, 120)
 VersionLabel.TextSize = 12
 VersionLabel.Font = Enum.Font.Gotham
 VersionLabel.Parent = TitleBar
+
+-- Status indicator
+local StatusDot = Instance.new("Frame")
+StatusDot.Size = UDim2.new(0, 8, 0, 8)
+StatusDot.Position = UDim2.new(1, -88, 0.5, -4)
+StatusDot.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+StatusDot.BorderSizePixel = 0
+StatusDot.Parent = TitleBar
+Instance.new("UICorner", StatusDot).CornerRadius = UDim.new(1, 0)
 
 -- Dragging
 local dragging, dragStart, startPos
@@ -149,7 +197,7 @@ UserInputService.InputEnded:Connect(function(input)
     end
 end)
 
--- Tab buttons
+-- Tab system
 local TabHolder = Instance.new("Frame")
 TabHolder.Size = UDim2.new(1, -20, 0, 32)
 TabHolder.Position = UDim2.new(0, 10, 0, 48)
@@ -158,7 +206,7 @@ TabHolder.Parent = Main
 
 local tabLayout = Instance.new("UIListLayout", TabHolder)
 tabLayout.FillDirection = Enum.FillDirection.Horizontal
-tabLayout.Padding = UDim.new(0, 8)
+tabLayout.Padding = UDim.new(0, 6)
 
 local tabs = {}
 local pages = {}
@@ -166,16 +214,15 @@ local activeTab = nil
 
 local function createTab(name)
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 90, 1, 0)
+    btn.Size = UDim2.new(0, 78, 1, 0)
     btn.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
     btn.BorderSizePixel = 0
     btn.Text = name
     btn.TextColor3 = Color3.fromRGB(140, 140, 160)
-    btn.TextSize = 13
+    btn.TextSize = 12
     btn.Font = Enum.Font.GothamMedium
     btn.AutoButtonColor = false
     btn.Parent = TabHolder
-
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
 
     local page = Instance.new("ScrollingFrame")
@@ -192,7 +239,6 @@ local function createTab(name)
     local layout = Instance.new("UIListLayout", page)
     layout.Padding = UDim.new(0, 6)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
-
     Instance.new("UIPadding", page).PaddingTop = UDim.new(0, 4)
 
     tabs[name] = btn
@@ -213,7 +259,7 @@ local function createTab(name)
     return page
 end
 
--- UI Elements
+-- UI element builders
 
 local function addSection(parent, text, order)
     local label = Instance.new("TextLabel")
@@ -424,9 +470,10 @@ end
 ----------------------------------------------------------------
 local espPage = createTab("ESP")
 local aimPage = createTab("Aimbot")
-local settingsPage = createTab("Settings")
+local silentPage = createTab("Silent")
+local miscPage = createTab("Misc")
+local settingsPage = createTab("Config")
 
--- activate ESP tab by default
 tabs["ESP"].BackgroundColor3 = Color3.fromRGB(100, 60, 200)
 tabs["ESP"].TextColor3 = Color3.new(1, 1, 1)
 espPage.Visible = true
@@ -444,7 +491,7 @@ addSlider(espPage, "Max Distance", 100, 5000, Config.ESP.MaxDistance, 8, functio
 addToggle(espPage, "Team Check", Config.ESP.TeamCheck, 9, function(v) Config.ESP.TeamCheck = v end)
 
 -- Aimbot page
-addSection(aimPage, "TARGETING", 1)
+addSection(aimPage, "CAMERA AIMBOT", 1)
 addToggle(aimPage, "Enable Aimbot", Config.Aimbot.Enabled, 2, function(v) Config.Aimbot.Enabled = v end)
 addToggle(aimPage, "Show FOV Circle", Config.Aimbot.ShowFOV, 3, function(v) Config.Aimbot.ShowFOV = v end)
 addSlider(aimPage, "FOV Radius", 20, 500, Config.Aimbot.FOV, 4, function(v) Config.Aimbot.FOV = v end)
@@ -453,14 +500,57 @@ addSlider(aimPage, "Prediction", 0, 20, Config.Aimbot.Prediction * 10, 6, functi
 addDropdown(aimPage, "Target Part", {"Head", "HumanoidRootPart", "UpperTorso"}, Config.Aimbot.TargetPart, 7, function(v) Config.Aimbot.TargetPart = v end)
 addToggle(aimPage, "Team Check", Config.Aimbot.TeamCheck, 8, function(v) Config.Aimbot.TeamCheck = v end)
 
+-- Silent Aim page
+addSection(silentPage, "SILENT AIM", 1)
+addToggle(silentPage, "Enable Silent Aim", Config.SilentAim.Enabled, 2, function(v) Config.SilentAim.Enabled = v end)
+addToggle(silentPage, "Show FOV Circle", Config.SilentAim.ShowFOV, 3, function(v) Config.SilentAim.ShowFOV = v end)
+addSlider(silentPage, "FOV Radius", 20, 600, Config.SilentAim.FOV, 4, function(v) Config.SilentAim.FOV = v end)
+addSlider(silentPage, "Hit Chance %", 1, 100, Config.SilentAim.HitChance, 5, function(v) Config.SilentAim.HitChance = v end)
+addSlider(silentPage, "Prediction", 0, 20, Config.SilentAim.Prediction * 10, 6, function(v) Config.SilentAim.Prediction = v / 10 end)
+addDropdown(silentPage, "Target Part", {"Head", "HumanoidRootPart", "UpperTorso"}, Config.SilentAim.TargetPart, 7, function(v) Config.SilentAim.TargetPart = v end)
+addToggle(silentPage, "Team Check", Config.SilentAim.TeamCheck, 8, function(v) Config.SilentAim.TeamCheck = v end)
+
+-- Misc page (Wall Bang + Kill Switch)
+addSection(miscPage, "WALL BANG", 1)
+addToggle(miscPage, "Enable Wall Bang", Config.WallBang.Enabled, 2, function(v) Config.WallBang.Enabled = v end)
+addDropdown(miscPage, "Method", {"Raycast", "FindPartOnRay", "Both"}, Config.WallBang.Method, 3, function(v) Config.WallBang.Method = v end)
+
+addSection(miscPage, "KILL SWITCH", 5)
+
+local killBtn = Instance.new("TextButton")
+killBtn.Size = UDim2.new(1, 0, 0, 38)
+killBtn.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+killBtn.BorderSizePixel = 0
+killBtn.Text = "DESTROY HUB  [End]"
+killBtn.TextColor3 = Color3.new(1, 1, 1)
+killBtn.TextSize = 14
+killBtn.Font = Enum.Font.GothamBold
+killBtn.AutoButtonColor = true
+killBtn.LayoutOrder = 6
+killBtn.Parent = miscPage
+Instance.new("UICorner", killBtn).CornerRadius = UDim.new(0, 6)
+
 -- Settings page
-addSection(settingsPage, "GENERAL", 1)
-addToggle(settingsPage, "UI Keybind (Right Alt)", true, 2, function() end)
+addSection(settingsPage, "KEYBINDS", 1)
+
+local keybindInfo = Instance.new("TextLabel")
+keybindInfo.Size = UDim2.new(1, 0, 0, 80)
+keybindInfo.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+keybindInfo.BorderSizePixel = 0
+keybindInfo.Text = "  Right Alt — Toggle UI\n  Right Click — Hold to Aim\n  End — Kill Switch (destroy all)\n  Silent Aim — Auto (hooks mouse)"
+keybindInfo.TextColor3 = Color3.fromRGB(180, 180, 200)
+keybindInfo.TextSize = 12
+keybindInfo.Font = Enum.Font.Gotham
+keybindInfo.TextXAlignment = Enum.TextXAlignment.Left
+keybindInfo.TextYAlignment = Enum.TextYAlignment.Center
+keybindInfo.LayoutOrder = 2
+keybindInfo.Parent = settingsPage
+Instance.new("UICorner", keybindInfo).CornerRadius = UDim.new(0, 6)
 
 local credits = Instance.new("TextLabel")
 credits.Size = UDim2.new(1, 0, 0, 40)
 credits.BackgroundTransparency = 1
-credits.Text = "Octopus Hub v2.0\nby Octopus"
+credits.Text = "Octopus Hub v3.0\nby Octopus"
 credits.TextColor3 = Color3.fromRGB(80, 80, 100)
 credits.TextSize = 12
 credits.Font = Enum.Font.Gotham
@@ -504,7 +594,7 @@ end
 
 local function renderESP()
     for player, data in pairs(espObjects) do
-        if not Config.ESP.Enabled then hideESP(data); continue end
+        if not Config.ESP.Enabled or KILLED then hideESP(data); continue end
 
         local char = player.Character
         if not isAlive(char) then hideESP(data); continue end
@@ -600,60 +690,22 @@ fovCircle.Transparency = 0.6
 fovCircle.Visible = false
 
 local aiming = false
-local currentTarget = nil
-
-local function getClosestTarget()
-    local closest = nil
-    local closestDist = Config.Aimbot.FOV
-
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player == LocalPlayer then continue end
-        if Config.Aimbot.TeamCheck and player.Team == LocalPlayer.Team then continue end
-
-        local char = player.Character
-        if not isAlive(char) then continue end
-
-        local part = char:FindFirstChild(Config.Aimbot.TargetPart)
-            or char:FindFirstChild("HumanoidRootPart")
-        if not part then continue end
-
-        local screenPos, onScreen = Camera:WorldToViewportPoint(part.Position)
-        if not onScreen then continue end
-
-        local vp = Camera.ViewportSize
-        local center = Vector2.new(vp.X / 2, vp.Y / 2)
-        local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
-
-        if dist < closestDist then
-            closestDist = dist
-            closest = part
-        end
-    end
-
-    return closest
-end
 
 local function updateAimbot()
-    -- FOV circle
     local vp = Camera.ViewportSize
     fovCircle.Position = Vector2.new(vp.X / 2, vp.Y / 2)
     fovCircle.Radius = Config.Aimbot.FOV
     fovCircle.Color = Config.Aimbot.FOVColor
-    fovCircle.Visible = Config.Aimbot.Enabled and Config.Aimbot.ShowFOV
+    fovCircle.Visible = Config.Aimbot.Enabled and Config.Aimbot.ShowFOV and not KILLED
 
-    if not Config.Aimbot.Enabled or not aiming then
-        currentTarget = nil
-        return
-    end
+    if KILLED or not Config.Aimbot.Enabled or not aiming then return end
 
-    local target = getClosestTarget()
-    if not target then currentTarget = nil; return end
+    local result = getClosestPlayerInFOV(Config.Aimbot.FOV, Config.Aimbot.TargetPart, Config.Aimbot.TeamCheck)
+    if not result then return end
 
-    currentTarget = target
-
-    local targetPos = target.Position
+    local targetPos = result.Part.Position
     if Config.Aimbot.Prediction > 0 then
-        local vel = target.AssemblyLinearVelocity or target.Velocity or Vector3.zero
+        local vel = result.Part.AssemblyLinearVelocity or result.Part.Velocity or Vector3.zero
         targetPos = targetPos + vel * Config.Aimbot.Prediction
     end
 
@@ -663,13 +715,357 @@ local function updateAimbot()
 end
 
 ----------------------------------------------------------------
+-- SILENT AIM
+----------------------------------------------------------------
+local silentFOV = Drawing.new("Circle")
+silentFOV.Color = Config.SilentAim.FOVColor
+silentFOV.Thickness = 1
+silentFOV.Filled = false
+silentFOV.Transparency = 0.5
+silentFOV.Visible = false
+
+local function getSilentTarget()
+    if KILLED or not Config.SilentAim.Enabled then return nil end
+    if math.random(1, 100) > Config.SilentAim.HitChance then return nil end
+
+    local result = getClosestPlayerInFOV(
+        Config.SilentAim.FOV,
+        Config.SilentAim.TargetPart,
+        Config.SilentAim.TeamCheck
+    )
+    if not result then return nil end
+
+    local targetPos = result.Part.Position
+    if Config.SilentAim.Prediction > 0 then
+        local vel = result.Part.AssemblyLinearVelocity or result.Part.Velocity or Vector3.zero
+        targetPos = targetPos + vel * Config.SilentAim.Prediction
+    end
+
+    return result.Part, targetPos
+end
+
+local function updateSilentFOV()
+    local vp = Camera.ViewportSize
+    silentFOV.Position = Vector2.new(vp.X / 2, vp.Y / 2)
+    silentFOV.Radius = Config.SilentAim.FOV
+    silentFOV.Color = Config.SilentAim.FOVColor
+    silentFOV.Visible = Config.SilentAim.Enabled and Config.SilentAim.ShowFOV and not KILLED
+end
+
+-- Hook mouse.Hit and mouse.Target for silent aim
+local oldNamecall
+oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+
+    if KILLED then
+        return oldNamecall(self, ...)
+    end
+
+    if Config.SilentAim.Enabled then
+        if method == "FindPartOnRayWithIgnoreList"
+        or method == "FindPartOnRayWithWhitelist"
+        or method == "FindPartOnRay"
+        or method == "Raycast" then
+            local part, targetPos = getSilentTarget()
+            if part then
+                local args = {...}
+                if method == "Raycast" then
+                    local origin = args[1]
+                    if typeof(origin) == "Vector3" then
+                        local dir = (targetPos - origin).Unit * (targetPos - origin).Magnitude
+                        args[2] = dir
+                        return oldNamecall(self, unpack(args))
+                    end
+                else
+                    local ray = args[1]
+                    if typeof(ray) == "Ray" then
+                        local dir = (targetPos - ray.Origin).Unit * 1000
+                        args[1] = Ray.new(ray.Origin, dir)
+                        return oldNamecall(self, unpack(args))
+                    end
+                end
+            end
+        end
+    end
+
+    return oldNamecall(self, ...)
+end))
+
+-- Hook mouse index for Target and Hit
+local oldIndex
+oldIndex = hookmetamethod(game, "__index", newcclosure(function(self, key)
+    if KILLED then
+        return oldIndex(self, key)
+    end
+
+    if Config.SilentAim.Enabled and self == Mouse then
+        if key == "Target" or key == "Hit" then
+            local part, targetPos = getSilentTarget()
+            if part then
+                if key == "Target" then
+                    return part
+                elseif key == "Hit" then
+                    return CFrame.new(targetPos)
+                end
+            end
+        end
+    end
+
+    return oldIndex(self, key)
+end))
+
+----------------------------------------------------------------
+-- WALL BANG
+----------------------------------------------------------------
+local oldWBNamecall
+local wallBangHooked = false
+
+local function setupWallBang()
+    if wallBangHooked then return end
+    wallBangHooked = true
+
+    oldWBNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+        local method = getnamecallmethod()
+
+        if KILLED or not Config.WallBang.Enabled then
+            return oldWBNamecall(self, ...)
+        end
+
+        local shouldHook = false
+        if Config.WallBang.Method == "Raycast" and method == "Raycast" then
+            shouldHook = true
+        elseif Config.WallBang.Method == "FindPartOnRay" and (
+            method == "FindPartOnRay" or
+            method == "FindPartOnRayWithIgnoreList" or
+            method == "FindPartOnRayWithWhitelist"
+        ) then
+            shouldHook = true
+        elseif Config.WallBang.Method == "Both" then
+            if method == "Raycast" or method == "FindPartOnRay"
+            or method == "FindPartOnRayWithIgnoreList"
+            or method == "FindPartOnRayWithWhitelist" then
+                shouldHook = true
+            end
+        end
+
+        if shouldHook and self == workspace then
+            local args = {...}
+
+            if method == "Raycast" then
+                local origin = args[1]
+                local direction = args[2]
+                local params = args[3]
+
+                if typeof(params) == "RaycastParams" then
+                    local newParams = RaycastParams.new()
+                    newParams.FilterType = Enum.RaycastFilterType.Exclude
+                    newParams.FilterDescendantsInstances = {}
+                    newParams.IgnoreWater = true
+
+                    local allParts = {}
+                    for _, player in ipairs(Players:GetPlayers()) do
+                        if player ~= LocalPlayer and player.Character then
+                            table.insert(allParts, player.Character)
+                        end
+                    end
+                    newParams.FilterDescendantsInstances = allParts
+                    newParams.FilterType = Enum.RaycastFilterType.Include
+
+                    local result = workspace:Raycast(origin, direction, newParams)
+                    if result then
+                        return result
+                    end
+                end
+            else
+                local ray = args[1]
+                if typeof(ray) == "Ray" then
+                    local ignoreList = {}
+                    for _, obj in ipairs(workspace:GetChildren()) do
+                        if not obj:IsA("Model") then
+                            table.insert(ignoreList, obj)
+                        end
+                    end
+
+                    local part, pos, normal, material = workspace:FindPartOnRayWithIgnoreList(ray, ignoreList)
+                    if part then
+                        local charCheck = part:FindFirstAncestorWhichIsA("Model")
+                        if charCheck and Players:GetPlayerFromCharacter(charCheck) then
+                            return part, pos, normal, material
+                        end
+                    end
+                end
+            end
+        end
+
+        return oldWBNamecall(self, ...)
+    end))
+end
+
+-- WallBang uses the same namecall. Merge into the silent aim hook.
+-- The above is a fallback; the primary hook chain handles both.
+-- Reconstruct combined hook:
+
+-- Unhook the separate wallbang to avoid double-hook conflicts.
+-- Instead, integrate wall bang logic into the main namecall.
+
+-- Replace the main namecall hook with a combined one:
+if oldNamecall then
+    hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+        local method = getnamecallmethod()
+
+        if KILLED then
+            return oldNamecall(self, ...)
+        end
+
+        -- Silent Aim hook
+        if Config.SilentAim.Enabled then
+            if method == "FindPartOnRayWithIgnoreList"
+            or method == "FindPartOnRayWithWhitelist"
+            or method == "FindPartOnRay"
+            or method == "Raycast" then
+                local part, targetPos = getSilentTarget()
+                if part then
+                    local args = {...}
+                    if method == "Raycast" then
+                        local origin = args[1]
+                        if typeof(origin) == "Vector3" then
+                            local dir = (targetPos - origin).Unit * (targetPos - origin).Magnitude
+                            args[2] = dir
+                            return oldNamecall(self, unpack(args))
+                        end
+                    else
+                        local ray = args[1]
+                        if typeof(ray) == "Ray" then
+                            local dir = (targetPos - ray.Origin).Unit * 1000
+                            args[1] = Ray.new(ray.Origin, dir)
+                            return oldNamecall(self, unpack(args))
+                        end
+                    end
+                end
+            end
+        end
+
+        -- Wall Bang hook
+        if Config.WallBang.Enabled and self == workspace then
+            local shouldHook = false
+            if Config.WallBang.Method == "Raycast" and method == "Raycast" then
+                shouldHook = true
+            elseif Config.WallBang.Method == "FindPartOnRay" and (
+                method == "FindPartOnRay" or
+                method == "FindPartOnRayWithIgnoreList" or
+                method == "FindPartOnRayWithWhitelist"
+            ) then
+                shouldHook = true
+            elseif Config.WallBang.Method == "Both" then
+                if method == "Raycast" or method == "FindPartOnRay"
+                or method == "FindPartOnRayWithIgnoreList"
+                or method == "FindPartOnRayWithWhitelist" then
+                    shouldHook = true
+                end
+            end
+
+            if shouldHook then
+                local args = {...}
+                if method == "Raycast" then
+                    local origin = args[1]
+                    local direction = args[2]
+                    local newParams = RaycastParams.new()
+                    newParams.FilterType = Enum.RaycastFilterType.Include
+                    local charList = {}
+                    for _, player in ipairs(Players:GetPlayers()) do
+                        if player ~= LocalPlayer and player.Character then
+                            table.insert(charList, player.Character)
+                        end
+                    end
+                    newParams.FilterDescendantsInstances = charList
+                    newParams.IgnoreWater = true
+
+                    local result = oldNamecall(self, origin, direction, newParams)
+                    if result then
+                        return result
+                    end
+                else
+                    local ray = args[1]
+                    if typeof(ray) == "Ray" then
+                        local ignoreList = {}
+                        for _, obj in ipairs(workspace:GetChildren()) do
+                            if not obj:IsA("Model") or not Players:GetPlayerFromCharacter(obj) then
+                                table.insert(ignoreList, obj)
+                            end
+                        end
+                        return oldNamecall(self, ray, ignoreList)
+                    end
+                end
+            end
+        end
+
+        return oldNamecall(self, ...)
+    end))
+end
+
+----------------------------------------------------------------
+-- KILL SWITCH
+----------------------------------------------------------------
+local connections = {}
+
+local function killAll()
+    KILLED = true
+
+    -- Hide all ESP drawings
+    for _, data in pairs(espObjects) do
+        for _, obj in pairs(data) do
+            obj.Visible = false
+            obj:Remove()
+        end
+    end
+    espObjects = {}
+
+    -- Hide FOV circles
+    fovCircle.Visible = false
+    fovCircle:Remove()
+    silentFOV.Visible = false
+    silentFOV:Remove()
+
+    -- Disable all features
+    Config.ESP.Enabled = false
+    Config.Aimbot.Enabled = false
+    Config.SilentAim.Enabled = false
+    Config.WallBang.Enabled = false
+
+    -- Restore hooks
+    if oldNamecall then
+        hookmetamethod(game, "__namecall", oldNamecall)
+    end
+    if oldIndex then
+        hookmetamethod(game, "__index", oldIndex)
+    end
+
+    -- Destroy GUI
+    ScreenGui:Destroy()
+
+    -- Disconnect render loop
+    for _, conn in ipairs(connections) do
+        if conn.Connected then
+            conn:Disconnect()
+        end
+    end
+end
+
+killBtn.MouseButton1Click:Connect(killAll)
+
+----------------------------------------------------------------
 -- INPUT
 ----------------------------------------------------------------
 UserInputService.InputBegan:Connect(function(input, processed)
+    if KILLED then return end
     if processed then return end
 
     if input.KeyCode == Enum.KeyCode.RightAlt then
         Main.Visible = not Main.Visible
+    end
+
+    if input.KeyCode == Enum.KeyCode.End then
+        killAll()
     end
 
     if input.UserInputType == Config.Aimbot.Key then
@@ -680,7 +1076,6 @@ end)
 UserInputService.InputEnded:Connect(function(input)
     if input.UserInputType == Config.Aimbot.Key then
         aiming = false
-        currentTarget = nil
     end
 end)
 
@@ -693,7 +1088,11 @@ end
 Players.PlayerAdded:Connect(createESPDrawings)
 Players.PlayerRemoving:Connect(removeESP)
 
-RunService.RenderStepped:Connect(function()
+local renderConn = RunService.RenderStepped:Connect(function()
+    if KILLED then return end
     renderESP()
     updateAimbot()
+    updateSilentFOV()
 end)
+
+table.insert(connections, renderConn)
