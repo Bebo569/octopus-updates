@@ -1,4 +1,4 @@
---// Octopus Hub v5.0
+--// Octopus Hub v6.0
 --// Toggle UI: Right Alt | Kill Switch: End | Fly: F
 
 local Players = game:GetService("Players")
@@ -54,6 +54,10 @@ local Config = {
         Prediction = 0.1,
         FOVColor = Color3.fromRGB(255, 100, 255),
         HitChance = 100,
+        ShowAimLine = true,
+        AimLineColor = Color3.fromRGB(255, 50, 50),
+        ShowLockOn = true,
+        SnapOnShoot = true,
     },
     WallBang = {
         Enabled = false,
@@ -232,7 +236,7 @@ local VersionLabel = Instance.new("TextLabel")
 VersionLabel.Size = UDim2.new(0, 60, 1, 0)
 VersionLabel.Position = UDim2.new(1, -75, 0, 0)
 VersionLabel.BackgroundTransparency = 1
-VersionLabel.Text = "v5.0"
+VersionLabel.Text = "v6.0"
 VersionLabel.TextColor3 = Color3.fromRGB(100, 100, 120)
 VersionLabel.TextSize = 12
 VersionLabel.Font = Enum.Font.Gotham
@@ -601,6 +605,11 @@ addSlider(silentPage, "Prediction", 0, 20, Config.SilentAim.Prediction * 10, 6, 
 addDropdown(silentPage, "Target Part", {"Head", "HumanoidRootPart", "UpperTorso"}, Config.SilentAim.TargetPart, 7, function(v) Config.SilentAim.TargetPart = v end)
 addToggle(silentPage, "Team Check", Config.SilentAim.TeamCheck, 8, function(v) Config.SilentAim.TeamCheck = v end)
 
+addSection(silentPage, "AIM ASSIST", 9)
+addToggle(silentPage, "Aim Line", Config.SilentAim.ShowAimLine, 10, function(v) Config.SilentAim.ShowAimLine = v end)
+addToggle(silentPage, "Lock-On Marker", Config.SilentAim.ShowLockOn, 11, function(v) Config.SilentAim.ShowLockOn = v end)
+addToggle(silentPage, "Snap On Shoot", Config.SilentAim.SnapOnShoot, 12, function(v) Config.SilentAim.SnapOnShoot = v end)
+
 -- Trigger Bot page
 addSection(triggerPage, "TRIGGER BOT", 1)
 addToggle(triggerPage, "Enable Trigger Bot", Config.TriggerBot.Enabled, 2, function(v) Config.TriggerBot.Enabled = v end)
@@ -666,7 +675,7 @@ local keybindInfo = Instance.new("TextLabel")
 keybindInfo.Size = UDim2.new(1, 0, 0, 120)
 keybindInfo.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 keybindInfo.BorderSizePixel = 0
-keybindInfo.Text = "  Right Alt — Toggle UI\n  Right Click — Hold to Aim\n  End — Kill Switch\n  F — Toggle Fly\n  Silent Aim — Auto (hooks raycast)\n  Trigger Bot — Auto fires on target"
+keybindInfo.Text = "  Right Alt — Toggle UI\n  Right Click — Hold to Aim\n  End — Kill Switch\n  F — Toggle Fly\n  Silent Aim — Auto snap on shoot\n  Trigger Bot — Auto fires on target"
 keybindInfo.TextColor3 = Color3.fromRGB(180, 180, 200)
 keybindInfo.TextSize = 12
 keybindInfo.Font = Enum.Font.Gotham
@@ -679,7 +688,7 @@ Instance.new("UICorner", keybindInfo).CornerRadius = UDim.new(0, 6)
 local credits = Instance.new("TextLabel")
 credits.Size = UDim2.new(1, 0, 0, 40)
 credits.BackgroundTransparency = 1
-credits.Text = "Octopus Hub v5.0\nby Octopus"
+credits.Text = "Octopus Hub v6.0\nby Octopus"
 credits.TextColor3 = Color3.fromRGB(80, 80, 100)
 credits.TextSize = 12
 credits.Font = Enum.Font.Gotham
@@ -855,6 +864,32 @@ local silentFOV = createDrawing("Circle", {
     Visible = false,
 })
 
+local aimLine = createDrawing("Line", {
+    Color = Color3.fromRGB(255, 50, 50),
+    Thickness = 1.5,
+    Visible = false,
+})
+
+local lockCircle = createDrawing("Circle", {
+    Color = Color3.fromRGB(255, 50, 50),
+    Radius = 12,
+    Thickness = 2,
+    Filled = false,
+    Visible = false,
+})
+
+local lockCross1 = createDrawing("Line", {
+    Color = Color3.fromRGB(255, 50, 50),
+    Thickness = 1.5,
+    Visible = false,
+})
+
+local lockCross2 = createDrawing("Line", {
+    Color = Color3.fromRGB(255, 50, 50),
+    Thickness = 1.5,
+    Visible = false,
+})
+
 local silentAimTarget = nil
 
 local function getSilentTarget()
@@ -894,6 +929,54 @@ local function updateSilentFOV()
         silentAimTarget = p and {Part = p, Position = tp} or nil
     else
         silentAimTarget = nil
+    end
+
+    -- Aim line + lock-on visuals
+    if silentAimTarget and Config.SilentAim.Enabled and not KILLED then
+        local screenPos, onScreen = Camera:WorldToViewportPoint(silentAimTarget.Position)
+        if onScreen then
+            local vp = Camera.ViewportSize
+            local center = Vector2.new(vp.X / 2, vp.Y / 2)
+            local tgt = Vector2.new(screenPos.X, screenPos.Y)
+            local col = Config.SilentAim.AimLineColor
+
+            if Config.SilentAim.ShowAimLine then
+                aimLine.From = center
+                aimLine.To = tgt
+                aimLine.Color = col
+                aimLine.Visible = true
+            else
+                aimLine.Visible = false
+            end
+
+            if Config.SilentAim.ShowLockOn then
+                lockCircle.Position = tgt
+                lockCircle.Color = col
+                lockCircle.Visible = true
+                lockCross1.From = Vector2.new(tgt.X - 10, tgt.Y)
+                lockCross1.To = Vector2.new(tgt.X + 10, tgt.Y)
+                lockCross1.Color = col
+                lockCross1.Visible = true
+                lockCross2.From = Vector2.new(tgt.X, tgt.Y - 10)
+                lockCross2.To = Vector2.new(tgt.X, tgt.Y + 10)
+                lockCross2.Color = col
+                lockCross2.Visible = true
+            else
+                lockCircle.Visible = false
+                lockCross1.Visible = false
+                lockCross2.Visible = false
+            end
+        else
+            aimLine.Visible = false
+            lockCircle.Visible = false
+            lockCross1.Visible = false
+            lockCross2.Visible = false
+        end
+    else
+        aimLine.Visible = false
+        lockCircle.Visible = false
+        lockCross1.Visible = false
+        lockCross2.Visible = false
     end
 end
 
@@ -1215,6 +1298,10 @@ local function killAll()
 
     pcall(function() fovCircle.Visible = false; fovCircle:Remove() end)
     pcall(function() silentFOV.Visible = false; silentFOV:Remove() end)
+    pcall(function() aimLine.Visible = false; aimLine:Remove() end)
+    pcall(function() lockCircle.Visible = false; lockCircle:Remove() end)
+    pcall(function() lockCross1.Visible = false; lockCross1:Remove() end)
+    pcall(function() lockCross2.Visible = false; lockCross2:Remove() end)
 
     pcall(function()
         if oldNamecall and namecallHooked then
@@ -1256,6 +1343,16 @@ UserInputService.InputBegan:Connect(function(input, processed)
     if input.KeyCode == Enum.KeyCode.D then flyKeys.D = true end
     if input.KeyCode == Enum.KeyCode.Space then flyKeys.Space = true end
     if input.KeyCode == Enum.KeyCode.LeftShift then flyKeys.LeftShift = true end
+
+    -- Aim Assist: snap camera to target on shoot
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if Config.SilentAim.Enabled and Config.SilentAim.SnapOnShoot and silentAimTarget then
+            pcall(function()
+                local targetPos = silentAimTarget.Position
+                Camera.CFrame = CFrame.lookAt(Camera.CFrame.Position, targetPos)
+            end)
+        end
+    end
 
     if processed then return end
 
