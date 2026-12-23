@@ -889,6 +889,7 @@ local lockCross2 = createDrawing("Line", {
 })
 
 local silentAimTarget = nil
+local silentShootWindow = false
 
 local function getSilentTarget()
     if KILLED or not Config.SilentAim.Enabled then return nil, nil end
@@ -998,6 +999,29 @@ if hasHookMeta then
                     warn("[Octopus Hub] Kick blocked via namecall!")
                     return
                 end
+            end
+
+            -- Silent Aim: intercept FireServer/InvokeServer (remote shooting)
+            if (method == "FireServer" or method == "InvokeServer") then
+                if Config.SilentAim.Enabled and silentAimTarget and silentShootWindow then
+                    local targetPos = silentAimTarget.Position
+                    local targetPart = silentAimTarget.Part
+                    local args = {...}
+                    for i, v in ipairs(args) do
+                        if typeof(v) == "CFrame" then
+                            args[i] = CFrame.new(targetPos)
+                        elseif typeof(v) == "Vector3" then
+                            args[i] = targetPos
+                        elseif typeof(v) == "Ray" then
+                            local origin = Camera.CFrame.Position
+                            args[i] = Ray.new(origin, (targetPos - origin).Unit * 1000)
+                        elseif typeof(v) == "Instance" and v:IsA("BasePart") then
+                            args[i] = targetPart
+                        end
+                    end
+                    return oldNamecall(self, unpack(args))
+                end
+                return oldNamecall(self, ...)
             end
 
             local isRayMethod = (
@@ -1332,6 +1356,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
     if input.KeyCode == Enum.KeyCode.End then
         killAll()
         return
+    end
+
+    -- Silent Aim: mark shoot window for remote interception
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if Config.SilentAim.Enabled and silentAimTarget then
+            silentShootWindow = true
+            task.delay(0.15, function() silentShootWindow = false end)
+        end
     end
 
     -- Fly key tracking (even when GUI is focused)
