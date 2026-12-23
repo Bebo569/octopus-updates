@@ -57,7 +57,6 @@ local Config = {
         ShowAimLine = true,
         AimLineColor = Color3.fromRGB(255, 50, 50),
         ShowLockOn = true,
-        SnapOnShoot = true,
     },
     WallBang = {
         Enabled = false,
@@ -608,7 +607,6 @@ addToggle(silentPage, "Team Check", Config.SilentAim.TeamCheck, 8, function(v) C
 addSection(silentPage, "AIM ASSIST", 9)
 addToggle(silentPage, "Aim Line", Config.SilentAim.ShowAimLine, 10, function(v) Config.SilentAim.ShowAimLine = v end)
 addToggle(silentPage, "Lock-On Marker", Config.SilentAim.ShowLockOn, 11, function(v) Config.SilentAim.ShowLockOn = v end)
-addToggle(silentPage, "Snap On Shoot", Config.SilentAim.SnapOnShoot, 12, function(v) Config.SilentAim.SnapOnShoot = v end)
 
 -- Trigger Bot page
 addSection(triggerPage, "TRIGGER BOT", 1)
@@ -675,7 +673,7 @@ local keybindInfo = Instance.new("TextLabel")
 keybindInfo.Size = UDim2.new(1, 0, 0, 120)
 keybindInfo.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 keybindInfo.BorderSizePixel = 0
-keybindInfo.Text = "  Right Alt — Toggle UI\n  Right Click — Hold to Aim\n  End — Kill Switch\n  F — Toggle Fly\n  Silent Aim — Auto snap on shoot\n  Trigger Bot — Auto fires on target"
+keybindInfo.Text = "  Right Alt — Toggle UI\n  Right Click — Hold to Aim\n  End — Kill Switch\n  F — Toggle Fly\n  Silent Aim — Bullet auto-redirects\n  Trigger Bot — Auto fires on target"
 keybindInfo.TextColor3 = Color3.fromRGB(180, 180, 200)
 keybindInfo.TextSize = 12
 keybindInfo.Font = Enum.Font.Gotham
@@ -1343,16 +1341,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
     if input.KeyCode == Enum.KeyCode.D then flyKeys.D = true end
     if input.KeyCode == Enum.KeyCode.Space then flyKeys.Space = true end
     if input.KeyCode == Enum.KeyCode.LeftShift then flyKeys.LeftShift = true end
-
-    -- Aim Assist: snap camera to target on shoot
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if Config.SilentAim.Enabled and Config.SilentAim.SnapOnShoot and silentAimTarget then
-            pcall(function()
-                local targetPos = silentAimTarget.Position
-                Camera.CFrame = CFrame.lookAt(Camera.CFrame.Position, targetPos)
-            end)
-        end
-    end
 
     if processed then return end
 
