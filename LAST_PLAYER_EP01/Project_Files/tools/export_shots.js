@@ -1,0 +1,1 @@
+const { open } = require('./server.js'); (async () => { const { page, close } = await open(); require('fs').writeFileSync(__dirname + '/../shots.json', JSON.stringify(await page.evaluate(() => LP.shots))); await close(); process.exit(); })();

@@ -1,0 +1,5 @@
+// node still.js <outDir> <t|shotId[:u]>...   renders single frames for checking
+const { open } = require('./server.js');
+(async () => { const [dir, ...ts] = process.argv.slice(2); require('fs').mkdirSync(dir, { recursive: true }); const { page, close } = await open(); const shots = await page.evaluate(() => LP.shots);
+  for (const q of ts) { let t = parseFloat(q), n = q.replace(':', '_'); if (isNaN(t)) { const [id, u] = q.split(':'); const s = shots.find(x => x.id === id); t = s.s + (s.e - s.s) * (u ?? .5); } const r = await page.evaluate(([t, w]) => { const a = performance.now(); LP.renderAt(t); const ms = performance.now() - a; const c = document.createElement('canvas'); c.width = w; c.height = w * 9 / 16; c.getContext('2d').drawImage(document.getElementById('out'), 0, 0, c.width, c.height); return [ms, c.toDataURL('image/jpeg', .9)]; }, [t, +(process.env.W || 1920)]); require('fs').writeFileSync(`${dir}/${n}.jpg`, Buffer.from(r[1].split(',')[1], 'base64')); console.log(n, t.toFixed(2), r[0].toFixed(0) + 'ms'); }
+  await close(); process.exit(); })().catch(e => { console.error(String(e).slice(0, 1500)); process.exit(1); });

@@ -1,0 +1,2 @@
+const { open } = require('./server.js');
+(async () => { const { page, close } = await open(); for (const id of process.argv.slice(2)) console.log(id, await page.evaluate(async id => { const s = LP.shots.find(x => x.id === id); LP.renderAt(s.s + .6); const r = []; for (let i = 0; i < 5; i++) { const a = performance.now(); LP.renderAt(s.s + .7 + i / 60); const b = await new Promise(z => document.getElementById('out').toBlob(z, 'image/jpeg', .95)); r.push(performance.now() - a | 0); } return r.join(' '); }, id)); await close(); process.exit(); })();
