@@ -738,6 +738,7 @@ local function renderESP()
         local hum = char:FindFirstChildOfClass("Humanoid")
         local root = char:FindFirstChild("HumanoidRootPart")
         local head = char:FindFirstChild("Head")
+        if not head then hideESP(data); continue end
 
         if Config.ESP.TeamCheck and player.Team == LocalPlayer.Team then hideESP(data); continue end
 
@@ -889,11 +890,10 @@ local lockCross2 = createDrawing("Line", {
 })
 
 local silentAimTarget = nil
-local silentShootWindow = false
+local mouse1Held = false
 
 local function getSilentTarget()
     if KILLED or not Config.SilentAim.Enabled then return nil, nil end
-    if math.random(1, 100) > Config.SilentAim.HitChance then return nil, nil end
 
     local result = getClosestPlayerInFOV(
         Config.SilentAim.FOV,
@@ -1002,24 +1002,32 @@ if hasHookMeta then
             end
 
             -- Silent Aim: intercept FireServer/InvokeServer (remote shooting)
-            if (method == "FireServer" or method == "InvokeServer") then
-                if Config.SilentAim.Enabled and silentAimTarget and silentShootWindow then
+            if method == "FireServer" or method == "InvokeServer" then
+                if Config.SilentAim.Enabled and silentAimTarget and mouse1Held
+                    and math.random(1, 100) <= Config.SilentAim.HitChance then
                     local targetPos = silentAimTarget.Position
                     local targetPart = silentAimTarget.Part
                     local args = {...}
+                    local changed = false
                     for i, v in ipairs(args) do
                         if typeof(v) == "CFrame" then
-                            args[i] = CFrame.new(targetPos)
+                            args[i] = CFrame.new(targetPos) * v.Rotation
+                            changed = true
                         elseif typeof(v) == "Vector3" then
                             args[i] = targetPos
+                            changed = true
                         elseif typeof(v) == "Ray" then
-                            local origin = Camera.CFrame.Position
+                            local origin = v.Origin
                             args[i] = Ray.new(origin, (targetPos - origin).Unit * 1000)
+                            changed = true
                         elseif typeof(v) == "Instance" and v:IsA("BasePart") then
                             args[i] = targetPart
+                            changed = true
                         end
                     end
-                    return oldNamecall(self, unpack(args))
+                    if changed then
+                        return oldNamecall(self, unpack(args))
+                    end
                 end
                 return oldNamecall(self, ...)
             end
@@ -1358,12 +1366,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
         return
     end
 
-    -- Silent Aim: mark shoot window for remote interception
+    -- Track mouse1 for silent aim remote interception
     if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if Config.SilentAim.Enabled and silentAimTarget then
-            silentShootWindow = true
-            task.delay(0.15, function() silentShootWindow = false end)
-        end
+        mouse1Held = true
     end
 
     -- Fly key tracking (even when GUI is focused)
@@ -1395,6 +1400,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        mouse1Held = false
+    end
+
     if input.KeyCode == Enum.KeyCode.W then flyKeys.W = false end
     if input.KeyCode == Enum.KeyCode.A then flyKeys.A = false end
     if input.KeyCode == Enum.KeyCode.S then flyKeys.S = false end
