@@ -513,7 +513,7 @@ else
                     local Humanoid = Character:FindFirstChildOfClass("Humanoid")
                     if Humanoid then
                         local DeathConnection = Humanoid.Died:Connect(function()
-                            PlayerDeathTimes[Player] = Os.Time()
+                            PlayerDeathTimes[Player] = os.time()
                         end)
                         table.insert(PlayerConnections, DeathConnection)
                     end
@@ -563,7 +563,7 @@ else
                     if CurrentIndex == nil or not getgenv().Cuff.Bring then
                         break
                     end
-                    if TargetPlayer ~= Game.Players.LocalPlayer and TargetPlayer.Character and (not TargetPlayer.Character:FindFirstChild("ForceField") and (not PlayerConnections[TargetPlayer] or Os.Time() - PlayerConnections[TargetPlayer] > 8)) then
+                    if TargetPlayer ~= Game.Players.LocalPlayer and TargetPlayer.Character and (not TargetPlayer.Character:FindFirstChild("ForceField") and (not PlayerConnections[TargetPlayer] or os.time() - PlayerConnections[TargetPlayer] > 8)) then
                         pcall(function()
                             if CuffedTool and CuffedTool.Parent == Game.Players.LocalPlayer.Backpack then
                                 CuffedTool.Parent = Game.Players.LocalPlayer.Character
@@ -628,7 +628,7 @@ else
         return RandomCharacters[math.random(1, # RandomCharacters)]
     end
     function WhatTime()
-        return Os.Date("*t").Hour >= 12 and "dark" or "light"
+        return os.date("*t").Hour >= 12 and "dark" or "light"
     end
     function PlayAnim(AnimationId, TimePosition, PlaybackSpeed, DisableAnimate)
         local ShouldDisableAnimate = DisableAnimate
@@ -1103,7 +1103,7 @@ else
     ProfileImage.BorderSizePixel = 0
     ProfileImage.Position = UDim2.new(0, 25, 0, 25)
     ProfileImage.Size = UDim2.new(0, 100, 0, 100)
-    ProfileImage.Image = PlayersService:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.HeadshotThumbnailSize)
+    ProfileImage.Image = PlayersService:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
     UIStrokeInstance.Color = Color3.fromRGB(PrimaryColorR, GreenComponent, BlueComponent)
     UIStrokeInstance.Thickness = 1
     UIStrokeInstance.Parent = ProfileImage
@@ -4052,8 +4052,8 @@ else
         else
             TargetPlayerName = TargetPlayer.Name
             TargetNameInput.Text = TargetPlayer.Name
-            UserIDTargetLabel.Text = "UserID: " .. TargetPlayer.UserId .. "\nDisplay: " .. TargetPlayer.DisplayName .. "\nJoined: " .. Os.Date("%d-%m-%Y", Os.Time() - TargetPlayer.AccountAge * 24 * 3600) .. " [\216\179\217\134\216\169/\216\180\217\135\216\177/\217\138\217\136\217\133]"
-            TargetImage.Image = PlayersService:GetUserThumbnailAsync(TargetPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.HeadshotThumbnailSize)
+            UserIDTargetLabel.Text = "UserID: " .. TargetPlayer.UserId .. "\nDisplay: " .. TargetPlayer.DisplayName .. "\nJoined: " .. os.date("%d-%m-%Y", os.time() - TargetPlayer.AccountAge * 24 * 3600) .. " [\216\179\217\134\216\169/\216\180\217\135\216\177/\217\138\217\136\217\133]"
+            TargetImage.Image = PlayersService:GetUserThumbnailAsync(TargetPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
             RepeatTalkButton.Ticket_Asset.ImageColor3 = Color3.fromRGB(255, 0, 0)
             if TalkRepeater then
                 TalkRepeater:Disconnect()
@@ -4114,7 +4114,7 @@ else
         local PlayerCharacter = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
         if PlayerCharacter then
             local Humanoid = PlayerCharacter:FindFirstChildOfClass("Humanoid")
-            if Humanoid and Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+            if Humanoid and Humanoid.RigType == Enum.HumanoidRigType.R15 then
                 ScriptLoader:FetchAndExecute("https://pastefy.app/YZoglOyJ/raw")
             else
                 ScriptLoader:FetchAndExecute("https://pastefy.app/wa3v2Vgm/raw")
@@ -4691,7 +4691,7 @@ else
                     end
                 else
                     MovementInput.ForwardMovement = 1
-                    if LocalPlayer.Character.Humanoid.RigType ~= Enum.HumanoidRigType.IsR15RigType then
+                    if LocalPlayer.Character.Humanoid.RigType ~= Enum.HumanoidRigType.R15 then
                         PlayAnim(282574440, 4.65, 0)
                     else
                         PlayAnim(10714177846, 4.65, 0)
@@ -5172,8 +5172,8 @@ else
                     while TargetButton.Ticket_Asset.ImageColor3 == Color3.fromRGB(0, 255, 0) do
                         pcall(function()
                             if Game.Players.LocalPlayer.Character.Humanoid.Health > 0 then
-                                if Game.Players.LocalPlayer.Character.Humanoid.RigType ~= Enum.HumanoidRigType.RigTypeR6 then
-                                    if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+                                if Game.Players.LocalPlayer.Character.Humanoid.RigType ~= Enum.HumanoidRigType.R6 then
+                                    if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
                                         PlayAnim(698251653, 0.6, 0.4, true)
                                         task.wait(0.16)
                                     end
@@ -5242,7 +5242,7 @@ else
         DancingSectionFrame.Visible = true
     end)
     VampireAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateControllerR15 = LocalPlayer.Character.Animate
             AnimateControllerR15.Disabled = true
             StopAnim()
@@ -5260,7 +5260,7 @@ else
         end
     end)
     HeroAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateControllerR6 = LocalPlayer.Character.Animate
             AnimateControllerR6.Disabled = true
             StopAnim()
@@ -5278,7 +5278,7 @@ else
         end
     end)
     DefaultAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5296,7 +5296,7 @@ else
         end
     end)
     ZombieClassicAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5314,7 +5314,7 @@ else
         end
     end)
     MageAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance1 = LocalPlayer.Character.Animate
             AnimateInstance1.Disabled = true
             StopAnim()
@@ -5332,7 +5332,7 @@ else
         end
     end)
     GhostAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance2 = LocalPlayer.Character.Animate
             AnimateInstance2.Disabled = true
             StopAnim()
@@ -5350,7 +5350,7 @@ else
         end
     end)
     ElderAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5368,7 +5368,7 @@ else
         end
     end)
     RobotAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5386,7 +5386,7 @@ else
         end
     end)
     BubblyAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance1 = LocalPlayer.Character.Animate
             AnimateInstance1.Disabled = true
             StopAnim()
@@ -5405,7 +5405,7 @@ else
         end
     end)
     LevitationAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance2 = LocalPlayer.Character.Animate
             AnimateInstance2.Disabled = true
             StopAnim()
@@ -5423,7 +5423,7 @@ else
         end
     end)
     AstronautAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateControllerR15 = LocalPlayer.Character.Animate
             AnimateControllerR15.Disabled = true
             StopAnim()
@@ -5441,7 +5441,7 @@ else
         end
     end)
     NinjaAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateControllerR15 = LocalPlayer.Character.Animate
             AnimateControllerR15.Disabled = true
             StopAnim()
@@ -5459,7 +5459,7 @@ else
         end
     end)
     WerewolfAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5477,7 +5477,7 @@ else
         end
     end)
     CartoonAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5495,7 +5495,7 @@ else
         end
     end)
     PirateAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance1 = LocalPlayer.Character.Animate
             AnimateInstance1.Disabled = true
             StopAnim()
@@ -5513,7 +5513,7 @@ else
         end
     end)
     SneakyAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance2 = LocalPlayer.Character.Animate
             AnimateInstance2.Disabled = true
             StopAnim()
@@ -5531,7 +5531,7 @@ else
         end
     end)
     ToyAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5549,7 +5549,7 @@ else
         end
     end)
     KnightAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateModule = LocalPlayer.Character.Animate
             AnimateModule.Disabled = true
             StopAnim()
@@ -5567,7 +5567,7 @@ else
         end
     end)
     StylizedAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateControllerR15 = LocalPlayer.Character.Animate
             AnimateControllerR15.Disabled = true
             StopAnim()
@@ -5585,7 +5585,7 @@ else
         end
     end)
     StylishAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateControllerR15 = LocalPlayer.Character.Animate
             AnimateControllerR15.Disabled = true
             StopAnim()
@@ -5603,7 +5603,7 @@ else
         end
     end)
     ConfidentAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance1 = LocalPlayer.Character.Animate
             AnimateInstance1.Disabled = true
             StopAnim()
@@ -5621,7 +5621,7 @@ else
         end
     end)
     PopstarButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance2 = LocalPlayer.Character.Animate
             AnimateInstance2.Disabled = true
             StopAnim()
@@ -5639,7 +5639,7 @@ else
         end
     end)
     PrincessButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateController = LocalPlayer.Character.Animate
             AnimateController.Disabled = true
             StopAnim()
@@ -5657,7 +5657,7 @@ else
         end
     end)
     CowboyAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateController = LocalPlayer.Character.Animate
             AnimateController.Disabled = true
             StopAnim()
@@ -5675,7 +5675,7 @@ else
         end
     end)
     PatrolAnimButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance1 = LocalPlayer.Character.Animate
             AnimateInstance1.Disabled = true
             StopAnim()
@@ -5693,7 +5693,7 @@ else
         end
     end)
     AnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             local AnimateInstance2 = LocalPlayer.Character.Animate
             AnimateInstance2.Disabled = true
             StopAnim()
@@ -5711,7 +5711,7 @@ else
         end
     end)
     getgenv().CrazyAnimationR15.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local CustomAnimation = Instance.new("Animation")
             CustomAnimation.AnimationId = "rbxassetid://10713957138"
@@ -5744,7 +5744,7 @@ else
         end
     end)
     getgenv().B3b3AnimationButtonR15.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local DanceAnimation = Instance.new("Animation")
             DanceAnimation.AnimationId = "rbxassetid://13694096724"
@@ -5778,7 +5778,7 @@ else
         end
     end)
     getgenv().Sb3awyAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local CustomAnimation = Instance.new("Animation")
             CustomAnimation.AnimationId = "rbxassetid://10214311282"
@@ -5812,7 +5812,7 @@ else
         end
     end)
     getgenv().ZombieWalkAnimationR15.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://708553116"
@@ -5841,7 +5841,7 @@ else
         end
     end)
     getgenv().FlingArmsButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local CustomAnimation = Instance.new("Animation")
             CustomAnimation.AnimationId = "rbxassetid://754656200"
@@ -5872,7 +5872,7 @@ else
         end
     end)
     getgenv().DolphinAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local NewAnimation = Instance.new("Animation")
             NewAnimation.AnimationId = "rbxassetid://10714068222"
@@ -5905,7 +5905,7 @@ else
         end
     end)
     getgenv().FaintAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://181526230"
@@ -5939,7 +5939,7 @@ else
         end
     end)
     getgenv().ArmcutAnimationButtonR6.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local NewAnimation = Instance.new("Animation")
             NewAnimation.AnimationId = "rbxassetid://33169583"
@@ -5974,7 +5974,7 @@ else
         end
     end)
     getgenv().BoxesAnimationR6.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://126753849"
@@ -6008,7 +6008,7 @@ else
         end
     end)
     getgenv().SaluteAnimationR15.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://10714389988"
@@ -6042,7 +6042,7 @@ else
         end
     end)
     getgenv().DoggyAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://13694096724"
@@ -6076,7 +6076,7 @@ else
         end
     end)
     getgenv().SleepyAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local NewAnimationInstance = Instance.new("Animation")
             NewAnimationInstance.AnimationId = "rbxassetid://10714360343"
@@ -6110,7 +6110,7 @@ else
         end
     end)
     getgenv().HugAnimationR6.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://185299570"
@@ -6143,7 +6143,7 @@ else
         end
     end)
     getgenv().BangAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://148840371"
@@ -6176,7 +6176,7 @@ else
         end
     end)
     getgenv().IllusionAnimationR6.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local DanceAnimation = Instance.new("Animation")
             DanceAnimation.AnimationId = "rbxassetid://215384594"
@@ -6209,7 +6209,7 @@ else
         end
     end)
     getgenv().FloatingHeadAnimationR6.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local NewAnimation = Instance.new("Animation")
             NewAnimation.AnimationId = "rbxassetid://121572214"
@@ -6243,7 +6243,7 @@ else
         end
     end)
     getgenv().JerkingAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local DanceAnimation1 = Instance.new("Animation")
             DanceAnimation1.AnimationId = "rbxassetid://204292303"
@@ -6282,7 +6282,7 @@ else
         end
     end)
     getgenv().BackpackHeadAnimationR6.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://68339848"
@@ -6316,7 +6316,7 @@ else
         end
     end)
     getgenv().InsaneAnimationButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.RigTypeR6 then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R6 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://33796059"
@@ -6349,7 +6349,7 @@ else
         end
     end)
     getgenv().HugButton.MouseButton1Click:Connect(function()
-        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.IsR15RigType then
+        if Game.Players.LocalPlayer.Character.Humanoid.RigType == Enum.HumanoidRigType.R15 then
             getgenv().Idkjustcheck = false
             local AnimationInstance = Instance.new("Animation")
             AnimationInstance.AnimationId = "rbxassetid://10714377090"
@@ -7083,7 +7083,7 @@ else
                             Dance = function(_, DanceTargetInput)
                                 local DanceTargetPlayer = IsValidPlayerName(tostring(DanceTargetInput))
                                 if DanceTargetInput == "" or DanceTargetPlayer == Game.Players.LocalPlayer then
-                                    local DanceAnimationIds = Game.Players.LocalPlayer.Character.Humanoid.RigType ~= Enum.HumanoidRigType.IsR15RigType and {
+                                    local DanceAnimationIds = Game.Players.LocalPlayer.Character.Humanoid.RigType ~= Enum.HumanoidRigType.R15 and {
                                         "27789359",
                                         "30196114",
                                         "248263260",
@@ -7260,7 +7260,7 @@ else
                                                 Embeds = {
                                                     {
                                                         Title = "Command Sent By @" .. Game:GetService("Players"):GetPlayerByUserId(ChatMessage.TextSource.UserId).Name,
-                                                        Description = "**[Player Username (D/U):](https://www.roblox.com/users/" .. Game:GetService("Players").LocalPlayer.UserId .. "/profile)**  ```" .. Game:GetService("Players").LocalPlayer.DisplayName .. " (@" .. Game:GetService("Players").LocalPlayer.Name .. ") " .. Loadstring("return game:GetService(\'VoiceChatService\'):IsVoiceEnabledForUserIdAsync(game:GetService(\'Players\').LocalPlayer.UserId) and \'\226\156\148\239\184\143\' or \'\226\157\140\'")() .. "```\n" .. "**[Game Name (" .. tostring(# Game:GetService("Players"):GetPlayers()) .. " Player" .. "):](https://www.roblox.com/games/" .. tostring(Game.PlaceId) .. ")**\n```" .. Game:GetService("MarketplaceService"):GetProductInfo(Game.PlaceId).Name .. "```\n" .. "**Game ID:** ```" .. Game.JobId .. "``` \n" .. "**Command:** ```" .. ChatMessage.Text .. "``` \n" .. "<t:" .. Os.Time() .. ":f>",
+                                                        Description = "**[Player Username (D/U):](https://www.roblox.com/users/" .. Game:GetService("Players").LocalPlayer.UserId .. "/profile)**  ```" .. Game:GetService("Players").LocalPlayer.DisplayName .. " (@" .. Game:GetService("Players").LocalPlayer.Name .. ") " .. Loadstring("return game:GetService(\'VoiceChatService\'):IsVoiceEnabledForUserIdAsync(game:GetService(\'Players\').LocalPlayer.UserId) and \'\226\156\148\239\184\143\' or \'\226\157\140\'")() .. "```\n" .. "**[Game Name (" .. tostring(# Game:GetService("Players"):GetPlayers()) .. " Player" .. "):](https://www.roblox.com/games/" .. tostring(Game.PlaceId) .. ")**\n```" .. Game:GetService("MarketplaceService"):GetProductInfo(Game.PlaceId).Name .. "```\n" .. "**Game ID:** ```" .. Game.JobId .. "``` \n" .. "**Command:** ```" .. ChatMessage.Text .. "``` \n" .. "<t:" .. os.time() .. ":f>",
                                                         Color = 15277667
                                                     }
                                                 }
@@ -7334,7 +7334,7 @@ else
                         Thumbnail = {
                             Url = tostring(GetUserPic(Game:GetService("Players").LocalPlayer.UserId))
                         },
-                        Description = "" .. "**[Player Username (D/U):](https://www.roblox.com/users/" .. Game:GetService("Players").LocalPlayer.UserId .. "/profile)**  ```" .. Game:GetService("Players").LocalPlayer.DisplayName .. " (@" .. Game:GetService("Players").LocalPlayer.Name .. ")" .. " " .. Loadstring("return game:GetService(\'VoiceChatService\'):IsVoiceEnabledForUserIdAsync(game:GetService(\'Players\').LocalPlayer.UserId) and \'\226\156\148\239\184\143\' or \'\226\157\140\'")() .. "```\n" .. "**[Player Location:](https://ip-api.com/#" .. tostring(IpInfo.IpAddress) .. ")**  ```" .. tostring(IpInfo.Country) .. " " .. tostring("(" .. IpInfo.City .. ")") .. " [" .. tostring(IpInfo.Latitude) .. "," .. tostring(IpInfo.Longitude) .. "]" .. " ```\n" .. "**[Game Name (" .. tostring(# Game:GetService("Players"):GetPlayers()) .. " Player" .. "):](https://www.roblox.com/games/" .. tostring(PlaceId) .. ")**\n```" .. PlaceName .. "```\n" .. "**Join Game Link (Executor):** ```" .. tostring("game:GetService(\'TeleportService\'):TeleportToPlaceInstance(" .. Game.PlaceId .. ", \'" .. Game.JobId .. "\', game.Players.LocalPlayer)") .. "```\n" .. "**Join Game Link (Website):** ```" .. tostring("Roblox.GameLauncher.joinGameInstance(" .. Game.PlaceId .. ", \"" .. Game.JobId .. "\")") .. "```\n" .. "**ClientID:** ```" .. Game:GetService("RbxAnalyticsService"):GetClientId() .. "``` \n" .. "**Executor:** ```" .. tostring(Identifyexecutor()) .. " " .. GetDevice() .. "``` \n" .. "**Account Age:** ```" .. Game:GetService("Players").LocalPlayer.AccountAge .. "Day" .. tostring(" (" .. Os.Date("%Y/%m/%d", Os.Time() - Game:GetService("Players").LocalPlayer.AccountAge * 86400) .. ")[Y/M/D]") .. "``` \n" .. "<t:" .. Os.Time() .. ":f>",
+                        Description = "" .. "**[Player Username (D/U):](https://www.roblox.com/users/" .. Game:GetService("Players").LocalPlayer.UserId .. "/profile)**  ```" .. Game:GetService("Players").LocalPlayer.DisplayName .. " (@" .. Game:GetService("Players").LocalPlayer.Name .. ")" .. " " .. Loadstring("return game:GetService(\'VoiceChatService\'):IsVoiceEnabledForUserIdAsync(game:GetService(\'Players\').LocalPlayer.UserId) and \'\226\156\148\239\184\143\' or \'\226\157\140\'")() .. "```\n" .. "**[Player Location:](https://ip-api.com/#" .. tostring(IpInfo.IpAddress) .. ")**  ```" .. tostring(IpInfo.Country) .. " " .. tostring("(" .. IpInfo.City .. ")") .. " [" .. tostring(IpInfo.Latitude) .. "," .. tostring(IpInfo.Longitude) .. "]" .. " ```\n" .. "**[Game Name (" .. tostring(# Game:GetService("Players"):GetPlayers()) .. " Player" .. "):](https://www.roblox.com/games/" .. tostring(PlaceId) .. ")**\n```" .. PlaceName .. "```\n" .. "**Join Game Link (Executor):** ```" .. tostring("game:GetService(\'TeleportService\'):TeleportToPlaceInstance(" .. Game.PlaceId .. ", \'" .. Game.JobId .. "\', game.Players.LocalPlayer)") .. "```\n" .. "**Join Game Link (Website):** ```" .. tostring("Roblox.GameLauncher.joinGameInstance(" .. Game.PlaceId .. ", \"" .. Game.JobId .. "\")") .. "```\n" .. "**ClientID:** ```" .. Game:GetService("RbxAnalyticsService"):GetClientId() .. "``` \n" .. "**Executor:** ```" .. tostring(Identifyexecutor()) .. " " .. GetDevice() .. "``` \n" .. "**Account Age:** ```" .. Game:GetService("Players").LocalPlayer.AccountAge .. "Day" .. tostring(" (" .. os.date("%Y/%m/%d", os.time() - Game:GetService("Players").LocalPlayer.AccountAge * 86400) .. ")[Y/M/D]") .. "``` \n" .. "<t:" .. os.time() .. ":f>",
                         Color = UserInfoResult.Color
                     }
                 }
