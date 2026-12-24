@@ -628,7 +628,7 @@ else
         return RandomCharacters[math.random(1, # RandomCharacters)]
     end
     function WhatTime()
-        return os.date("*t").Hour >= 12 and "dark" or "light"
+        return os.date("*t").hour >= 12 and "dark" or "light"
     end
     function PlayAnim(AnimationId, TimePosition, PlaybackSpeed, DisableAnimate)
         local ShouldDisableAnimate = DisableAnimate
